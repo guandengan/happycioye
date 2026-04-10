@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coklat buat happy cioyee</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:wght@400;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body {
+    min-height:100vh;
+    background: radial-gradient(ellipse at 50% 30%, #fff0f5 0%, #fce4ec 40%, #f8bbd0 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Nunito',sans-serif;
+    overflow:hidden;
+  }
+  .bg-heart {
+    position:fixed; pointer-events:none;
+    font-size:22px; opacity:0.13;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%  {transform:translateY(110vh) rotate(0deg); opacity:.13;}
+    100%{transform:translateY(-10vh) rotate(30deg); opacity:0;}
+  }
+  #stage {
+    position:relative;
+    width:380px;
+    display:flex; flex-direction:column; align-items:center;
+    gap:16px;
+  }
+  #closed-box {
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .18s;
+    filter: drop-shadow(0 12px 28px rgba(180,0,60,.3));
+  }
+  #closed-box:hover { transform:scale(1.04) rotate(-1deg); }
+  #closed-box:active{ transform:scale(.97); }
+  .tap-hint {
+    font-family:'Dancing Script',cursive;
+    font-size:17px; color:#c2185b;
+    letter-spacing:.5px;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.96);}}
+  #open-box {
+    display:none;
+    flex-direction:column; align-items:center; gap:14px;
+  }
+  .choc {
+    cursor:pointer;
+    transition:filter .15s, transform .15s;
+    transform-origin:center;
+  }
+  .choc:hover  { filter:brightness(1.3); transform:scale(1.08); }
+  .choc:active:not(.eaten) { transform:scale(.93); }
+  .choc.eaten  { filter:brightness(1.5) saturate(0.2); cursor:default; opacity:.55; }
+  #msgBox {
+    background:#fff;
+    border:1.5px solid #f48fb1;
+    border-radius:18px;
+    padding:10px 20px;
+    font-size:14px; color:#880e4f; font-weight:600;
+    min-width:240px; text-align:center;
+    box-shadow:0 4px 18px rgba(200,0,80,.12);
+    transition:opacity .25s;
+  }
+  #progress-bar-wrap {
+    width:260px; background:rgba(255,255,255,.5);
+    border-radius:20px; height:8px; overflow:hidden;
+    box-shadow:0 2px 8px rgba(200,0,80,.12);
+  }
+  #progress-bar {
+    height:100%; width:0%;
+    background:linear-gradient(90deg,#f48fb1,#e91e63);
+    border-radius:20px;
+    transition:width .5s ease;
+  }
+  #progress-text {
+    font-size:13px; color:#c2185b; font-weight:600;
+  }
+  #next-btn {
+    display:none;
+    padding:10px 28px;
+    background:linear-gradient(135deg,#e91e63,#c2185b);
+    color:#fff; border:none; border-radius:24px;
+    font-size:14px; font-weight:700; cursor:pointer;
+    box-shadow:0 4px 18px rgba(200,0,80,.3);
+    font-family:'Nunito',sans-serif;
+    transition:transform .15s, box-shadow .15s;
+  }
+  #next-btn:hover { transform:scale(1.05); box-shadow:0 6px 24px rgba(200,0,80,.4); }
+
+  #final-overlay {
+    display:none;
+    position:fixed; inset:0; z-index:100;
+    background:rgba(255,235,245,.0);
+    align-items:center; justify-content:center;
+    flex-direction:column;
+    animation:fadeInBg .8s forwards;
+  }
+  @keyframes fadeInBg{to{background:rgba(255,235,245,.92);}}
+  .final-card {
+    background:#fff;
+    border:3px solid #f48fb1;
+    border-radius:28px;
+    padding:38px 44px;
+    text-align:center;
+    box-shadow:0 16px 60px rgba(200,0,80,.18);
+    animation:popIn .7s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes popIn{from{transform:scale(0) rotate(-8deg);opacity:0;}to{transform:scale(1) rotate(0);opacity:1;}}
+  .final-card .big-emoji { font-size:58px; line-height:1; margin-bottom:12px; display:block; animation:heartbeat 1s ease-in-out infinite; }
+  @keyframes heartbeat{0%,100%{transform:scale(1);}14%{transform:scale(1.18);}28%{transform:scale(1.05);}42%{transform:scale(1.14);}}
+  .final-card h1 {
+    font-family:'Dancing Script',cursive;
+    font-size:42px; color:#e91e63;
+    text-shadow:0 2px 12px rgba(233,30,99,.2);
+    margin-bottom:8px;
+  }
+  .final-card p { font-size:15px; color:#880e4f; font-weight:600; line-height:1.6; }
+  .final-card .rose-row { font-size:28px; letter-spacing:4px; margin-top:14px; }
+
+  #restart-area {
+    margin-top:16px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  #restart-msg {
+    display:none;
+    font-family:'Dancing Script',cursive;
+    font-size:22px;
+    color:#e91e63;
+    text-shadow:0 1px 8px rgba(233,30,99,.2);
+    animation: popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .restart-btn {
+    padding:9px 22px;
+    border:1.5px solid #f48fb1;
+    border-radius:20px; background:transparent;
+    font-size:13px; color:#c2185b; cursor:pointer;
+    font-family:'Nunito',sans-serif; font-weight:600;
+    transition:background .15s;
+  }
+  .restart-btn:hover { background:#fce4ec; }
+
+  #confetti-canvas { position:fixed; inset:0; pointer-events:none; z-index:99; }
+  #burst-canvas    { position:fixed; inset:0; pointer-events:none; z-index:50; }
+  @keyframes shake { 0%,100%{transform:scale(1)} 25%{transform:scale(1.05) rotate(-2deg)} 75%{transform:scale(1.05) rotate(2deg)} }
+</style>
+</head>
+<body>
+<canvas id="burst-canvas"></canvas>
+<canvas id="confetti-canvas"></canvas>
+<div id="stage">
+
+  <!-- CLOSED BOX -->
+  <div id="closed-box" onclick="openBox()">
+    <svg width="300" height="280" viewBox="0 0 300 280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="lidGrad" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#cc2244"/>
+          <stop offset="60%" stop-color="#991133"/>
+          <stop offset="100%" stop-color="#660022"/>
+        </radialGradient>
+        <radialGradient id="boxGrad" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#881122"/>
+          <stop offset="100%" stop-color="#550011"/>
+        </radialGradient>
+      </defs>
+      <rect x="22" y="148" width="258" height="120" rx="10" fill="#330008" opacity="0.4" transform="translate(4,6)"/>
+      <rect x="22" y="148" width="258" height="120" rx="10" fill="url(#boxGrad)"/>
+      <rect x="22" y="148" width="258" height="38" rx="10" fill="#aa1830" opacity="0.3"/>
+      <rect x="22" y="148" width="16" height="120" rx="4" fill="#660015" opacity="0.6"/>
+      <rect x="264" y="148" width="16" height="120" rx="4" fill="#550010" opacity="0.6"/>
+      <rect x="22" y="250" width="258" height="18" rx="6" fill="#440010" opacity="0.7"/>
+      <rect x="22" y="248" width="258" height="4" rx="2" fill="#c8a040" opacity="0.7"/>
+      <rect x="22" y="146" width="258" height="4" rx="2" fill="#c8a040" opacity="0.9"/>
+      <rect x="18" y="30" width="266" height="128" rx="12" fill="#330008" opacity="0.3" transform="translate(4,5)"/>
+      <rect x="18" y="30" width="266" height="128" rx="12" fill="url(#lidGrad)"/>
+      <rect x="18" y="30" width="266" height="40" rx="12" fill="#dd3355" opacity="0.25"/>
+      <rect x="266" y="30" width="18" height="128" rx="8" fill="#770010" opacity="0.5"/>
+      <rect x="18" y="142" width="266" height="16" rx="6" fill="#880020" opacity="0.6"/>
+      <rect x="18" y="28" width="266" height="4" rx="2" fill="#e0b850" opacity="0.9"/>
+      <rect x="18" y="152" width="266" height="3" rx="1" fill="#c8a040" opacity="0.7"/>
+      <rect x="138" y="30" width="26" height="128" fill="#770010" opacity="0.5"/>
+      <rect x="143" y="30" width="16" height="128" fill="#aa1530" opacity="0.4"/>
+      <rect x="138" y="148" width="26" height="120" fill="#660012" opacity="0.5"/>
+      <rect x="143" y="148" width="16" height="120" fill="#991525" opacity="0.4"/>
+      <rect x="18" y="80" width="266" height="22" fill="#770010" opacity="0.5"/>
+      <rect x="18" y="84" width="266" height="14" fill="#aa1530" opacity="0.4"/>
+      <rect x="22" y="185" width="258" height="22" fill="#660012" opacity="0.5"/>
+      <rect x="22" y="189" width="258" height="14" fill="#991525" opacity="0.4"/>
+      <ellipse cx="151" cy="93" rx="44" ry="28" fill="#cc1122" opacity="0.3"/>
+      <ellipse cx="118" cy="83" rx="36" ry="22" fill="#cc1122" transform="rotate(-20 118 83)"/>
+      <ellipse cx="118" cy="83" rx="29" ry="17" fill="#ee2233" transform="rotate(-20 118 83)"/>
+      <ellipse cx="112" cy="78" rx="11" ry="7" fill="#ff6677" opacity="0.4" transform="rotate(-20 112 78)"/>
+      <ellipse cx="184" cy="83" rx="36" ry="22" fill="#cc1122" transform="rotate(20 184 83)"/>
+      <ellipse cx="184" cy="83" rx="29" ry="17" fill="#ee2233" transform="rotate(20 184 83)"/>
+      <ellipse cx="190" cy="78" rx="11" ry="7" fill="#ff6677" opacity="0.4" transform="rotate(20 190 78)"/>
+      <path d="M143 102 C125 122 100 138 82 158" stroke="#aa0e1a" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <path d="M143 102 C125 122 100 138 82 158" stroke="#cc1828" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M159 102 C177 122 202 138 220 158" stroke="#aa0e1a" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <path d="M159 102 C177 122 202 138 220 158" stroke="#cc1828" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <ellipse cx="151" cy="93" rx="18" ry="15" fill="#aa0810"/>
+      <ellipse cx="151" cy="91" rx="13" ry="10" fill="#cc1520"/>
+      <ellipse cx="147" cy="88" rx="5" ry="4" fill="#ff4455" opacity="0.45"/>
+      <rect x="55" y="216" width="192" height="28" rx="5" fill="#440010" opacity="0.6"/>
+      <text x="151" y="234" text-anchor="middle" font-size="11" fill="#ffcccc" font-family="sans-serif" font-style="italic">dari ciio roblog</text>
+    </svg>
+  </div>
+  <span class="tap-hint">✨ Ketuk untuk membuka ✨</span>
+
+  <!-- OPEN BOX -->
+  <div id="open-box">
+    <p style="font-size:12px;color:#c2185b;font-weight:600;">Klik coklat untuk baca pesan 🍫</p>
+    <div style="position:relative;">
+      <svg width="320" height="300" viewBox="0 0 320 300" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="boxBg" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#8a1020"/>
+            <stop offset="100%" stop-color="#4a0510"/>
+          </radialGradient>
+          <radialGradient id="dkChoc" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#5a2e10"/>
+            <stop offset="60%" stop-color="#3a1a06"/>
+            <stop offset="100%" stop-color="#1e0d02"/>
+          </radialGradient>
+          <radialGradient id="mkChoc" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#c88040"/>
+            <stop offset="60%" stop-color="#9a5818"/>
+            <stop offset="100%" stop-color="#6a3a08"/>
+          </radialGradient>
+          <radialGradient id="rdChoc" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#ee3344"/>
+            <stop offset="60%" stop-color="#bb1122"/>
+            <stop offset="100%" stop-color="#880010"/>
+          </radialGradient>
+          <radialGradient id="wtChoc" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#fffae8"/>
+            <stop offset="60%" stop-color="#e8d48a"/>
+            <stop offset="100%" stop-color="#c8b060"/>
+          </radialGradient>
+        </defs>
+        <rect x="16" y="16" width="290" height="272" rx="16" fill="#2a0408" opacity="0.35" transform="translate(3,4)"/>
+        <rect x="16" y="16" width="290" height="272" rx="16" fill="url(#boxBg)"/>
+        <rect x="24" y="24" width="274" height="256" rx="12" fill="#1a0306" opacity="0.5"/>
+        <rect x="16" y="16" width="290" height="272" rx="16" fill="none" stroke="#c8a040" stroke-width="2.5" opacity="0.8"/>
+        <rect x="24" y="24" width="274" height="256" rx="12" fill="none" stroke="#c8a040" stroke-width="1" opacity="0.4"/>
+        <line x1="32" y1="122" x2="290" y2="122" stroke="#c8a040" stroke-width="0.8" opacity="0.3"/>
+        <line x1="32" y1="200" x2="290" y2="200" stroke="#c8a040" stroke-width="0.8" opacity="0.3"/>
+        <line x1="118" y1="30" x2="118" y2="122" stroke="#c8a040" stroke-width="0.8" opacity="0.3"/>
+        <line x1="204" y1="30" x2="204" y2="122" stroke="#c8a040" stroke-width="0.8" opacity="0.3"/>
+        <line x1="161" y1="122" x2="161" y2="200" stroke="#c8a040" stroke-width="0.8" opacity="0.3"/>
+        <line x1="161" y1="200" x2="161" y2="278" stroke="#c8a040" stroke-width="0.8" opacity="0.3"/>
+
+        <!-- C0: Dark round truffle -->
+        <g class="choc" id="c0" onclick="eatChoc(0,this)">
+          <ellipse cx="73" cy="80" rx="36" ry="30" fill="#2a0a04" opacity="0.6"/>
+          <ellipse cx="73" cy="76" rx="32" ry="26" fill="url(#dkChoc)"/>
+          <ellipse cx="62" cy="67" rx="10" ry="7" fill="#7a4020" opacity="0.5"/>
+          <path d="M65 72 Q73 65 81 72 Q73 79 65 72Z" fill="#6a3018" opacity="0.7"/>
+          <circle cx="73" cy="71" r="3" fill="#8a4828" opacity="0.6"/>
+        </g>
+        <!-- C1: Red heart truffle -->
+        <g class="choc" id="c1" onclick="eatChoc(1,this)">
+          <ellipse cx="161" cy="82" rx="36" ry="28" fill="#5a0008" opacity="0.5"/>
+          <path d="M161 96 C130 76 128 55 145 52 C152 50 158 54 161 58 C164 54 170 50 177 52 C194 55 192 76 161 96Z" fill="url(#rdChoc)"/>
+          <path d="M161 58 C158 54 152 50 145 52 C136 55 130 64 135 72 C142 60 152 56 161 58Z" fill="#ff6677" opacity="0.35"/>
+          <ellipse cx="152" cy="64" rx="5" ry="4" fill="#ff8899" opacity="0.4"/>
+        </g>
+        <!-- C2: Milk choc square -->
+        <g class="choc" id="c2" onclick="eatChoc(2,this)">
+          <rect x="220" y="48" width="56" height="56" rx="8" fill="#3a1206" opacity="0.5"/>
+          <rect x="222" y="46" width="56" height="56" rx="8" fill="url(#mkChoc)"/>
+          <line x1="250" y1="48" x2="250" y2="100" stroke="#6a3808" stroke-width="1.5" opacity="0.6"/>
+          <line x1="222" y1="72" x2="278" y2="72" stroke="#6a3808" stroke-width="1.5" opacity="0.6"/>
+          <rect x="224" y="48" width="22" height="10" rx="3" fill="#e09040" opacity="0.3"/>
+        </g>
+        <!-- C3: Dark oval praline -->
+        <g class="choc" id="c3" onclick="eatChoc(3,this)">
+          <ellipse cx="105" cy="162" rx="56" ry="28" fill="#180602" opacity="0.6"/>
+          <ellipse cx="105" cy="158" rx="52" ry="24" fill="url(#dkChoc)"/>
+          <ellipse cx="90" cy="151" rx="16" ry="8" fill="#4a2008" opacity="0.5"/>
+          <ellipse cx="105" cy="150" rx="22" ry="6" fill="#5a2a10" opacity="0.35"/>
+          <line x1="95" y1="155" x2="95" y2="163" stroke="#c8a040" stroke-width="1" opacity="0.5"/>
+          <line x1="100" y1="155" x2="100" y2="163" stroke="#c8a040" stroke-width="1" opacity="0.5"/>
+          <line x1="105" y1="155" x2="105" y2="163" stroke="#c8a040" stroke-width="1" opacity="0.5"/>
+          <line x1="110" y1="155" x2="110" y2="163" stroke="#c8a040" stroke-width="1" opacity="0.5"/>
+          <line x1="115" y1="155" x2="115" y2="163" stroke="#c8a040" stroke-width="1" opacity="0.5"/>
+        </g>
+        <!-- C4: White chocolate dome -->
+        <g class="choc" id="c4" onclick="eatChoc(4,this)">
+          <ellipse cx="218" cy="162" rx="44" ry="30" fill="#9a7808" opacity="0.4"/>
+          <path d="M174 170 Q174 136 218 136 Q262 136 262 170 Z" fill="url(#wtChoc)"/>
+          <ellipse cx="218" cy="170" rx="44" ry="8" fill="#c8a840" opacity="0.5"/>
+          <path d="M185 158 Q195 142 210 140" stroke="#fffde0" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round"/>
+          <path d="M200 148 Q218 145 234 152" stroke="#b89030" stroke-width="1.5" fill="none" opacity="0.5" stroke-linecap="round"/>
+          <path d="M196 158 Q218 154 238 160" stroke="#b89030" stroke-width="1.5" fill="none" opacity="0.4" stroke-linecap="round"/>
+        </g>
+        <!-- C5: Red round bonbon -->
+        <g class="choc" id="c5" onclick="eatChoc(5,this)">
+          <ellipse cx="105" cy="242" rx="52" ry="28" fill="#4a0008" opacity="0.5"/>
+          <ellipse cx="105" cy="238" rx="48" ry="24" fill="url(#rdChoc)"/>
+          <ellipse cx="90" cy="228" rx="16" ry="8" fill="#ff8899" opacity="0.35"/>
+          <path d="M105 234 C100 230 96 234 100 237 C96 236 94 240 98 241 C95 242 96 247 100 246 C101 249 106 249 107 246 C111 247 113 243 110 241 C114 240 112 236 108 237 C112 234 108 230 105 234Z" fill="#ff4455" opacity="0.6"/>
+          <circle cx="105" cy="238" r="4" fill="#ff6677" opacity="0.4"/>
+        </g>
+        <!-- C6: Milk choc rectangle ridged -->
+        <g class="choc" id="c6" onclick="eatChoc(6,this)">
+          <rect x="170" y="214" width="90" height="52" rx="10" fill="#2a0e04" opacity="0.5"/>
+          <rect x="172" y="212" width="90" height="52" rx="10" fill="url(#mkChoc)"/>
+          <rect x="178" y="215" width="12" height="46" rx="4" fill="#c07838" opacity="0.5"/>
+          <rect x="194" y="215" width="12" height="46" rx="4" fill="#c07838" opacity="0.5"/>
+          <rect x="210" y="215" width="12" height="46" rx="4" fill="#c07838" opacity="0.5"/>
+          <rect x="226" y="215" width="12" height="46" rx="4" fill="#c07838" opacity="0.5"/>
+          <rect x="242" y="215" width="12" height="46" rx="4" fill="#c07838" opacity="0.5"/>
+          <rect x="174" y="214" width="86" height="10" rx="5" fill="#e09848" opacity="0.3"/>
+        </g>
+        <text x="160" y="292" text-anchor="middle" font-size="9.5" fill="#ffcccc" font-family="sans-serif" font-style="italic" opacity="0.7">klik tiap coklat untuk pesan spesial 💝</text>
+      </svg>
+    </div>
+
+    <div id="msgBox">💬 Pilih coklat untuk baca pesan...</div>
+    <div id="progress-bar-wrap">
+      <div id="progress-bar"></div>
+    </div>
+    <div id="progress-text">0 / 7 coklat dimakan 🍫</div>
+    <button id="next-btn" onclick="showFinal()">Lihat Pesan Terakhir 💌</button>
+  </div>
+</div>
+
+<!-- FINAL OVERLAY -->
+<div id="final-overlay" style="display:none">
+  <div class="final-card">
+    <span class="big-emoji">💖</span>
+    <h1>HAPPY CIOYEE</h1>
+    <p>makasih udh mau buka hadiah kecil ini &amp; maaf kemarin aku marah ke km<br>
+    Semoga km happy slalu kyk coklat ini, aku pilih coklat krn bisa bikin happy dan buat 7 coklat krn kita ketemu bulan 7<br>
+    makasih buat segala nya ciao, happy oye, happy me too </p>
+    <div class="rose-row">🌹🌸💕🌸🌹</div>
+  </div>
+  <div id="restart-area">
+    <div id="restart-msg">hayo ngulangin yaa 😄</div>
+    <button class="restart-btn" onclick="handleRestart()">Ulangi dari awal 🔄</button>
+  </div>
+</div>
+
+<script>
+// BG HEARTS
+const hearts2=['💗','💓','💕','🌸','✨','💖'];
+for(let i=0;i<14;i++){
+  const el=document.createElement('div');
+  el.className='bg-heart';
+  el.textContent=hearts2[Math.floor(Math.random()*hearts2.length)];
+  el.style.left=Math.random()*100+'vw';
+  el.style.animationDuration=(7+Math.random()*10)+'s';
+  el.style.animationDelay=(Math.random()*8)+'s';
+  el.style.fontSize=(14+Math.random()*20)+'px';
+  document.body.appendChild(el);
+}
+
+// BURST ENGINE
+const burstCanvas=document.getElementById('burst-canvas');
+const bCtx=burstCanvas.getContext('2d');
+burstCanvas.width=window.innerWidth; burstCanvas.height=window.innerHeight;
+const particles=[];
+function spawnBurst(cx,cy){
+  const cols=['#FF6B9D','#FFD93D','#FF922B','#63E6BE','#C084FC','#6BCBFF','#FF6B6B','#FFFFFF','#ff3366'];
+  for(let i=0;i<65;i++){
+    const ang=Math.random()*Math.PI*2,spd=3+Math.random()*8;
+    particles.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-Math.random()*3,life:1,decay:.018+Math.random()*.022,sz:4+Math.random()*9,col:cols[Math.floor(Math.random()*cols.length)],type:Math.floor(Math.random()*3)});
+  }
+}
+function burstLoop(){
+  requestAnimationFrame(burstLoop);
+  bCtx.clearRect(0,0,burstCanvas.width,burstCanvas.height);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.life-=p.decay;
+    if(p.life<=0){particles.splice(i,1);continue;}
+    bCtx.globalAlpha=p.life*.9;bCtx.fillStyle=p.col;bCtx.beginPath();
+    if(p.type===0){bCtx.arc(p.x,p.y,p.sz*p.life*.6,0,Math.PI*2);bCtx.fill();}
+    else if(p.type===1){bCtx.save();bCtx.translate(p.x,p.y);bCtx.rotate(p.life*3);for(let pt=0;pt<4;pt++){bCtx.beginPath();bCtx.moveTo(0,0);bCtx.lineTo(Math.cos(pt*Math.PI/2)*p.sz*p.life,Math.sin(pt*Math.PI/2)*p.sz*p.life);bCtx.lineTo(Math.cos((pt+.5)*Math.PI/2)*p.sz*p.life*.4,Math.sin((pt+.5)*Math.PI/2)*p.sz*p.life*.4);bCtx.closePath();bCtx.fill();}bCtx.restore();}
+    else{bCtx.save();bCtx.translate(p.x,p.y);const s=p.sz*p.life*.12;bCtx.scale(s,s);bCtx.beginPath();bCtx.moveTo(0,3);bCtx.bezierCurveTo(-1,1,-6,.5,-6,-3.5);bCtx.bezierCurveTo(-6,-8,0,-9.5,0,-5.5);bCtx.bezierCurveTo(0,-9.5,6,-8,6,-3.5);bCtx.bezierCurveTo(6,.5,1,1,0,3);bCtx.fill();bCtx.restore();}
+  }
+  bCtx.globalAlpha=1;
+}
+burstLoop();
+
+// CONFETTI
+const confCanvas=document.getElementById('confetti-canvas');
+const cCtx=confCanvas.getContext('2d');
+confCanvas.width=window.innerWidth; confCanvas.height=window.innerHeight;
+const confPieces=[];
+let confActive=false;
+
+function startConfetti(){
+  confActive=true;
+  for(let i=0;i<140;i++){
+    confPieces.push({
+      x:Math.random()*confCanvas.width, y:-20-Math.random()*200,
+      vx:(Math.random()-.5)*3, vy:2+Math.random()*4,
+      w:8+Math.random()*10, h:5+Math.random()*6,
+      rot:Math.random()*Math.PI*2, rv:(Math.random()-.5)*.12,
+      col:['#FF6B9D','#FFD93D','#FF922B','#63E6BE','#C084FC','#6BCBFF','#FF6B6B'][Math.floor(Math.random()*7)]
+    });
+  }
+}
+function stopConfetti(){
+  confActive=false;
+  confPieces.length=0;
+  cCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+}
+function confLoop(){
+  requestAnimationFrame(confLoop);
+  if(!confActive){cCtx.clearRect(0,0,confCanvas.width,confCanvas.height);return;}
+  cCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confPieces.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;
+    if(p.y>confCanvas.height+20)p.y=-20;
+    cCtx.save();cCtx.translate(p.x,p.y);cCtx.rotate(p.rot);
+    cCtx.fillStyle=p.col;cCtx.globalAlpha=.85;
+    cCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    cCtx.restore();
+  });
+  cCtx.globalAlpha=1;
+}
+confLoop();
+
+// MESSAGES
+const messages=[
+  "nyam makan satu suap coklat, pesan nya semoga km slalu puas dan terpenuhi buat segala nya",
+  "wih coklat hati semoga km slalu bahagia di manapun dan kapanpunn",
+  "awogawog coklat kotak ini nama nya coklat roblog semoga km happy slalu dan jangan sedih2",
+  "coklat nya mirip sepatu ya, arti nya di mana pun km berada tetep ada keberuntungan sm kebahagian yg banyak buat ciaoo ",
+  "mirip permen kopiko, ini arti nya segala sesatu psti ada sisi baik dan sisi buruk nya tergantung cara kita ngeliat nya",
+  "wih merah2 mirip pdi, ada filosifi nya ini semoga kedepan nya km banyak energi buat lakuin segala aktivitas positif jgn loyo2 mulu, semangat ciaoo",
+  "wih 1 pesan terakhir, ayo bukaa",
+];
+
+// OPEN BOX
+function openBox(){
+  const closedEl=document.getElementById('closed-box');
+  const hint=document.querySelector('.tap-hint');
+  const openEl=document.getElementById('open-box');
+  const rect=closedEl.getBoundingClientRect();
+  spawnBurst(rect.left+rect.width/2,rect.top+rect.height/2);
+  setTimeout(()=>spawnBurst(rect.left+rect.width/2,rect.top+rect.height/2),220);
+  closedEl.style.animation='shake 0.4s ease';
+  setTimeout(()=>{
+    closedEl.style.transition='transform .4s, opacity .4s';
+    closedEl.style.transform='scale(.7) rotate(8deg)';
+    closedEl.style.opacity='0';
+    hint.style.transition='opacity .3s';
+    hint.style.opacity='0';
+  },400);
+  setTimeout(()=>{
+    closedEl.style.display='none';
+    hint.style.display='none';
+    openEl.style.display='flex';
+    openEl.style.opacity='0';
+    openEl.style.transform='scale(.7)';
+    openEl.style.transition='transform .5s cubic-bezier(.34,1.56,.64,1), opacity .4s';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      openEl.style.opacity='1';
+      openEl.style.transform='scale(1)';
+    }));
+  },800);
+}
+
+// EAT CHOC
+let eaten=0; const TOTAL=7;
+function eatChoc(idx,el){
+  if(el.classList.contains('eaten'))return;
+  const rect=el.closest('svg').getBoundingClientRect();
+  const bbox=el.getBBox();
+  const sx=rect.width/320,sy=rect.height/300;
+  const cx=bbox.x*sx+bbox.width/2*sx+rect.left;
+  const cy=bbox.y*sy+bbox.height/2*sy+rect.top;
+  spawnBurst(cx,cy);
+  setTimeout(()=>spawnBurst(cx,cy),180);
+  const msgBox=document.getElementById('msgBox');
+  msgBox.style.opacity='0';
+  setTimeout(()=>{msgBox.textContent=messages[idx];msgBox.style.opacity='1';},80);
+  el.classList.add('eaten');
+  eaten++;
+  const pct=(eaten/TOTAL)*100;
+  document.getElementById('progress-bar').style.width=pct+'%';
+  document.getElementById('progress-text').textContent=eaten+' / '+TOTAL+' coklat dimakan 🍫';
+  if(eaten===TOTAL){
+    setTimeout(()=>{
+      document.getElementById('progress-text').textContent='Semua coklat terbuka! 🎉';
+      document.getElementById('next-btn').style.display='inline-block';
+    },400);
+  }
+}
+
+// SHOW FINAL — confetti muncul setelah animasi card selesai (~750ms)
+function showFinal(){
+  const overlay=document.getElementById('final-overlay');
+  overlay.style.display='flex';
+  spawnBurst(window.innerWidth/2,window.innerHeight/2);
+  setTimeout(()=>spawnBurst(window.innerWidth/2,window.innerHeight/2),300);
+  setTimeout(()=>{
+    startConfetti();
+    spawnBurst(window.innerWidth/3,window.innerHeight/3);
+    spawnBurst(window.innerWidth*.7,window.innerHeight*.6);
+  },750);
+}
+
+// RESTART — tampilkan teks dulu, bersihkan confetti, baru reset
+function handleRestart(){
+  // tampilkan pesan
+  const msg=document.getElementById('restart-msg');
+  msg.style.display='block';
+  // bersihkan confetti seketika
+  stopConfetti();
+  // setelah teks terbaca, reset halaman
+  setTimeout(()=>{
+    msg.style.display='none';
+    doRestart();
+  },1400);
+}
+
+function doRestart(){
+  eaten=0;
+  document.getElementById('final-overlay').style.display='none';
+  document.getElementById('msgBox').textContent='💬 Pilih coklat untuk baca pesan...';
+  document.getElementById('progress-text').textContent='0 / 7 coklat dimakan 🍫';
+  document.getElementById('progress-bar').style.width='0%';
+  document.getElementById('next-btn').style.display='none';
+  document.querySelectorAll('.choc').forEach(el=>el.classList.remove('eaten'));
+  const openEl=document.getElementById('open-box');
+  const closedEl=document.getElementById('closed-box');
+  const hint=document.querySelector('.tap-hint');
+  openEl.style.display='none';
+  closedEl.style.cssText='';
+  hint.style.cssText='';
+  closedEl.style.display='flex';
+  hint.style.display='block';
+}
+
+window.addEventListener('resize',()=>{
+  burstCanvas.width=confCanvas.width=window.innerWidth;
+  burstCanvas.height=confCanvas.height=window.innerHeight;
+});
+</script>
+</body>
+</html>
